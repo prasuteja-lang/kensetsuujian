@@ -127,6 +127,7 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 .furi-on .qtext,.furi-on .opt,.furi-on .evo{line-height:2.3}
 @media(max-width:560px){#furibtn{font-size:12px;padding:5px 8px}.qtext{font-size:18px}#timer{font-size:19px;padding:5px 10px}#timer::before{display:none}header h1{font-size:16px}header small{display:none}.tile b{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.pass p.ver{font:400 12px var(--dot);letter-spacing:.06em;margin:16px 0 0;color:var(--mut)}
 </style>
 </head>
 <body class="furi-on">
@@ -137,13 +138,25 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
   <div id="timer" class="hide"></div>
 </header>
 <main>
-  <!-- Tanpa tiket dari portal: akses ditolak (login hanya di portal) -->
+  <!-- Akun ujian selalu berasal dari tiket portal (?t=). Layar ini hanya muncul bila tiket tidak ada / ditolak / server tidak terjangkau -->
+  <section id="v-muat" class="card pass view">
+    <div class="band"></div>
+    <div class="in">
+      <h2>入場確認</h2><div class="sub">Memeriksa izin masuk…</div>
+      <p>Menghubungkan ke server dan memeriksa tiket dari portal.</p>
+      <p class="ver">Versi halaman <span class="vv"></span></p>
+    </div>
+    <div class="band"></div>
+  </section>
+
   <section id="v-tolak" class="card pass view hide">
     <div class="band"></div>
     <div class="in">
-      <h2>安全第一</h2><div class="sub">入場許可証 · Izin masuk lokasi</div>
-      <p><b>Masuk lewat portal Ujian Online.</b><br>Halaman ini tidak punya login sendiri. Buka portal, masuk dengan akun Anda, lalu tekan <b>Mulai ujian</b> pada SSW建設. Jika sudah dari portal tetapi muncul pesan ini, tiket sudah kedaluwarsa: ulangi dari portal.</p>
-      <p id="tolakd" class="note hide"></p>
+      <h2>入場できません</h2><div class="sub">Belum bisa masuk</div>
+      <p id="tolakm" class="note"></p>
+      <p>Ujian ini dibuka dari portal: masuk di portal Ujian Online, lalu tekan <b>Mulai ujian</b> pada SSW建設.</p>
+      <div class="btns"><button class="btn yel hide" id="tolakulang" type="button">Coba lagi</button><button class="btn ghost hide" id="tolakportal" type="button">Buka portal</button></div>
+      <p class="ver">Versi halaman <span class="vv"></span></p>
     </div>
     <div class="band"></div>
   </section>
@@ -195,11 +208,12 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 (function(){
   var URL_API='https://script.google.com/macros/s/AKfycbw13PpacQXtazY3LdNXvQSnAMsWplnaxu6ecsFr0KlvWyiTUuPvAs75R8BP_pqO67c/exec';
   function panggil(fn,args,ok,gagal){
-    fetch(URL_API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
+    var ac=window.AbortController?new AbortController():null,to=ac?setTimeout(function(){ac.abort()},60000):0;
+    fetch(URL_API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),signal:ac?ac.signal:undefined})
     .then(function(r){return r.text()})
-    .then(function(t){var d;try{d=JSON.parse(t)}catch(x){throw new Error('Server tidak membalas dengan benar (cek deploy Anyone / Versi baru).')}
+    .then(function(t){clearTimeout(to);var d;try{d=JSON.parse(t)}catch(x){throw new Error('Server tidak membalas dengan benar (cek deploy Anyone / Versi baru).')}
       if(d&&d.s===1){if(ok)ok(d.r)}else if(gagal)gagal(new Error((d&&d.e)||'Server error'))})
-    .catch(function(e){if(gagal)gagal(e)});
+    .catch(function(e){clearTimeout(to);if(gagal)gagal(e&&e.name==='AbortError'?new Error('Koneksi timeout: server terlalu lama membalas'):e)});
   }
   function rantai(ok,gagal){return new Proxy({},{get:function(_,n){
     if(n==='withSuccessHandler')return function(f){return rantai(f,gagal)};
@@ -236,7 +250,7 @@ function cfgSiap(){CFGOK=true;if(MULAI_NANTI){MULAI_NANTI=false;masuk()}}
 function masuk(){
   $('halo').textContent='Halo, '+S.nama;
   $('mtime').textContent='Waktu '+CFG.menit+' menit per paket. Urutan pilihan jawaban diacak.';
-  tesUI();ke_paket();kirimTertunda();
+  $('btnHasil').classList.toggle('hide',String(SESI.tiket).indexOf('tamu:')===0);tesUI();ke_paket();kirimTertunda();
 }
 function roomSelesai(){try{return !!SESI.rid&&localStorage.getItem('ssw1done|'+S.nama+'|'+SESI.rid)==='1'}catch(e){return false}}
 function ke_paket(){
@@ -603,19 +617,46 @@ function renderEval(){
 $('skorbox').onclick=function(e){var c=e.target.closest('[data-f]');if(c){EVF=c.dataset.f;renderEval();return}if(e.target.id==='btnSKembali')ke_paket()};
 
 updFuriBtn();startKuro();muatFurigana();
-// ===== MULAI: tiket portal ada di URL (?t=), diperiksa server lewat getSesi. Tanpa tiket valid -> akses ditolak (dengan diagnosa) =====
+// ===== MULAI: akun SELALU dari tiket portal (?t=). Tidak ada login atau nama manual di halaman ini =====
+var VERSI_HALAMAN='2026-12-03a';
+// Alamat portal Ujian Online (opsional, contoh: 'https://prasuteja-lang.github.io/NAMA-REPO-PORTAL/').
+// Bila diisi: halaman yang dibuka tanpa tiket otomatis dialihkan ke portal, dan tombol "Buka portal" muncul.
+var PORTAL_URL='';
 (function(){
-  var t=new URLSearchParams(location.search).get('t')||'';
-  function tolak(m){var e=$('tolakd');if(e){e.textContent=m;e.classList.remove('hide')}view('v-tolak')}
-  if(!t){tolak('Diagnosa: alamat halaman ini tidak membawa tiket (?t=). Buka lewat tombol Mulai ujian di portal.');return}
-  google.script.run
-    .withSuccessHandler(function(s){
-      SESI=s||{ok:false};ADMIN=!!SESI.admin;BELAJAR0=BELAJAR=!!SESI.belajar;
-      if(SESI.ok){S.nama=SESI.nama;if(CFGOK)masuk();else MULAI_NANTI=true}
-      else tolak('Diagnosa: server menolak tiket (kedaluwarsa, atau TOKEN_SECRET portal dan SSW建設 tidak sama). Ulangi dari portal.');
-    })
-    .withFailureHandler(function(e){tolak('Diagnosa: gagal menghubungi server SSW建設: '+((e&&e.message)||e))})
-    .getSesi(t);
+  try{console.log('SSW建設 index.html versi '+VERSI_HALAMAN)}catch(e){}
+  [].forEach.call(document.querySelectorAll('.vv'),function(e){e.textContent=VERSI_HALAMAN});
+  view('v-muat');
+  var t='';
+  try{t=new URLSearchParams(location.search).get('t')||''}catch(e){}
+  if(t){try{sessionStorage.setItem('ssw1tiket',t)}catch(e){}}      // simpan: tab yang dimuat ulang tanpa ?t= tetap bisa lanjut
+  else{try{t=sessionStorage.getItem('ssw1tiket')||''}catch(e){}}
+  function tolak(m,ulang){
+    $('tolakm').textContent=m;
+    $('tolakulang').classList.toggle('hide',!ulang);
+    $('tolakportal').classList.toggle('hide',!PORTAL_URL);
+    view('v-tolak');
+  }
+  function cekTiket(n){
+    google.script.run
+      .withSuccessHandler(function(s){
+        if(s&&s.ok){SESI=s;ADMIN=!!s.admin;BELAJAR0=BELAJAR=!!s.belajar;S.nama=s.nama;if(CFGOK)masuk();else MULAI_NANTI=true;return}
+        try{sessionStorage.removeItem('ssw1tiket')}catch(e){}
+        tolak('Server menolak tiket'+(s&&s.alasan?': '+s.alasan:' (tidak valid atau sudah kedaluwarsa)')+'. Ulangi dari portal dengan menekan Mulai ujian.',false);
+      })
+      .withFailureHandler(function(e){
+        if(n<2&&jaringanMati(e)){setTimeout(function(){cekTiket(n+1)},1500);return}
+        tolak('Server SSW建設 belum bisa dihubungi ('+((e&&e.message)||e)+'). Periksa koneksi internet. Bila tetap gagal, minta sensei memeriksa deployment Apps Script (akses "Anyone", versi terbaru).',true);
+      })
+      .getSesi(t);
+  }
+  $('tolakulang').onclick=function(){view('v-muat');cekTiket(0)};
+  $('tolakportal').onclick=function(){location.href=PORTAL_URL};
+  if(!t){
+    tolak('Halaman ini dibuka tanpa tiket dari portal, jadi akun Anda tidak dikenali.'+(PORTAL_URL?' Mengalihkan ke portal…':''),false);
+    if(PORTAL_URL)setTimeout(function(){location.replace(PORTAL_URL)},2500);
+    return;
+  }
+  cekTiket(0);
 })();
 </script>
 </body>
