@@ -127,9 +127,14 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>
-window.__boot=0;
-window.addEventListener("error",function(e){var m=document.getElementById("muatmsg"),v=document.getElementById("v-muat");if(m&&v&&!v.classList.contains("hide"))m.textContent="Terjadi kesalahan: "+(e.message||"tidak diketahui")+(e.lineno?" (baris "+e.lineno+")":"")});
-setTimeout(function(){if(!window.__boot){var m=document.getElementById("muatmsg");if(m)m.textContent="Skrip ujian gagal dimulai. Tutup aplikasi lalu buka ulang dari portal. Jika tetap sama, kirim screenshot layar ini ke admin."}},9000);
+window.__boot=0;window.__err='';
+function __tampil(t){var m=document.getElementById("muatmsg"),v=document.getElementById("v-muat");if(m&&(!v||!v.classList.contains("hide")))m.textContent=t}
+window.addEventListener("error",function(e){window.__err=(e.message||"tidak diketahui")+(e.lineno?" (baris "+e.lineno+")":"");__tampil("Terjadi kesalahan: "+window.__err)});
+setTimeout(function(){if(!window.__boot)__tampil("Skrip ujian gagal dimulai"+(window.__err?" ["+window.__err+"]":"")+". Tutup aplikasi lalu buka ulang dari portal. Jika tetap sama, kirim screenshot layar ini ke admin.")},9000);
+</script>
+<script>
+/* Data sesi dari server, dipisah supaya kegagalan template tidak mematikan skrip utama */
+window.__SESI=<?!= sesi ?>;
 </script>
 </head>
 <body class="furi-on">
@@ -195,7 +200,7 @@ setTimeout(function(){if(!window.__boot){var m=document.getElementById("muatmsg"
 <script>
 var $=function(i){return document.getElementById(i)};
 window.__boot=1;
-var SESI=<?!= sesi ?>;   // diisi server dari tiket portal: {ok,nama,tiket,...}
+var SESI=window.__SESI||{ok:false};   // diisi server dari tiket portal
 var ADMIN=!!(SESI&&SESI.admin);                          // sensei/admin: tanpa pelanggaran & kunci layar
 var BELAJAR0=!!(SESI&&SESI.belajar),BELAJAR=BELAJAR0,LATIHAN={},FRESH={};   // mode belajar: tanpa pelanggaran, kunci, alarm
 var CFG={menit:60,maxv:3,vol:.8},SKEW=0,CFGOK=false,MULAI_NANTI=false;
