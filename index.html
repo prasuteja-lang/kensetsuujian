@@ -1,14 +1,12 @@
 <!DOCTYPE html>
-<html lang="id">
+<html>
 <head>
 <base target="_top">
-<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSW建設 模擬試験</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
 /* Tema: 工事現場 (lokasi konstruksi Jepang). Papan 安全第一, belang kuning-hitam, helm, papan 工程表, tanda 立入禁止.
-   Warna bagian soal: 学科 = biru cetak biru, 実技 = oranye alat berat. */
+   Warna bagian soal: 学科 = biru cetak biru, 実技 = oranye alat berat. Tata letak/perilaku di bawah tema tidak perlu diubah. */
 :root{--ink:#1C1F22;--yel:#FFC400;--yeld:#C99700;--bg:#E6E4DE;--line:#CFCBC1;--mut:#5E625F;--paper:#fff;--red:#D32F2F;--grn:#1E9B58;--ln:#1E5A96;--lnt:#E2ECF7;
   --dot:'DotGothic16','Noto Sans JP',monospace}
 [data-ln="1"]{--ln:#1E5A96;--lnt:#E2ECF7}
@@ -108,15 +106,15 @@ table.hasil td.sc{font-size:22px;color:var(--yel)}table.hasil .wt{color:#9AA3AB;
 .evo.ok{border-color:var(--grn);background:#E4F5EC}.evo.ok .bl{background:var(--grn);color:#fff}.evo.ok .tg{color:#0b6b3a}
 .evo.no{border-color:var(--red);background:#FDE7E5}.evo.no .bl{background:var(--red);color:#fff}.evo.no .tg{color:#9b1c14}
 /* lapisan: dialog, zoom, layar penuh, jeda, kunci */
-#pop,#lock,#zoom,#fsov,#jedaov{position:fixed;inset:0}
+#pop,#lock,#zoom,#jedaov{position:fixed;inset:0}
 #pop{background:rgba(28,31,34,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
 #pop .box{background:#fff;border-radius:6px;max-width:380px;width:100%;padding:24px 24px 22px;text-align:center;border-top:8px solid var(--yel)}
 #pop h3{margin:0 0 8px}#pop p{margin:0 0 16px;line-height:1.7;color:var(--mut)}
 #lock{background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;z-index:100;text-align:center}
 #lock::before,#lock::after{content:"";position:absolute;left:0;right:0;height:22px;background:repeating-linear-gradient(-45deg,var(--yel) 0 18px,var(--ink) 18px 36px)}#lock::before{top:0}#lock::after{bottom:0}
 #lock .box{max-width:460px}#lock h2{margin:0 0 4px;font:900 34px 'Noto Sans JP';letter-spacing:.1em}#lock .jp{font:400 15px var(--dot);margin-bottom:14px;letter-spacing:.14em}#lock p{line-height:1.8;margin:0 0 18px}
-#fsov,#jedaov{z-index:99999;background:rgba(28,31,34,.96);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px}#jedaov{z-index:100000}
-#fsov .box,#jedaov .box{max-width:430px}#fsov p,#jedaov p{margin:0 0 16px;opacity:.92;line-height:1.7}
+#jedaov{z-index:99999;background:rgba(28,31,34,.96);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px}#jedaov{z-index:100000}
+#jedaov .box{max-width:430px}#jedaov p{margin:0 0 16px;opacity:.92;line-height:1.7}
 #zoom{background:rgba(10,12,14,.94);z-index:90;display:flex;flex-direction:column}
 #zoom .zbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;color:#fff;font-size:14px}
 #zoom .zbar button{background:var(--yel);color:var(--ink);border:0;border-radius:6px;padding:8px 16px;font:700 14px 'Noto Sans JP';cursor:pointer}
@@ -127,7 +125,6 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 .furi-on .qtext,.furi-on .opt,.furi-on .evo{line-height:2.3}
 @media(max-width:560px){#furibtn{font-size:12px;padding:5px 8px}.qtext{font-size:18px}#timer{font-size:19px;padding:5px 10px}#timer::before{display:none}header h1{font-size:16px}header small{display:none}.tile b{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.pass p.ver{font:400 12px var(--dot);letter-spacing:.06em;margin:16px 0 0;color:var(--mut)}
 </style>
 </head>
 <body class="furi-on">
@@ -138,25 +135,12 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
   <div id="timer" class="hide"></div>
 </header>
 <main>
-  <!-- Akun ujian selalu berasal dari tiket portal (?t=). Layar ini hanya muncul bila tiket tidak ada / ditolak / server tidak terjangkau -->
-  <section id="v-muat" class="card pass view">
-    <div class="band"></div>
-    <div class="in">
-      <h2>入場確認</h2><div class="sub">Memeriksa izin masuk…</div>
-      <p>Menghubungkan ke server dan memeriksa tiket dari portal.</p>
-      <p class="ver">Versi halaman <span class="vv"></span></p>
-    </div>
-    <div class="band"></div>
-  </section>
-
+  <!-- Tanpa tiket dari portal: akses ditolak (login hanya di portal) -->
   <section id="v-tolak" class="card pass view hide">
     <div class="band"></div>
     <div class="in">
-      <h2>入場できません</h2><div class="sub">Belum bisa masuk</div>
-      <p id="tolakm" class="note"></p>
-      <p>Ujian ini dibuka dari portal: masuk di portal Ujian Online, lalu tekan <b>Mulai ujian</b> pada SSW建設.</p>
-      <div class="btns"><button class="btn yel hide" id="tolakulang" type="button">Coba lagi</button><button class="btn ghost hide" id="tolakportal" type="button">Buka portal</button></div>
-      <p class="ver">Versi halaman <span class="vv"></span></p>
+      <h2>安全第一</h2><div class="sub">入場許可証 · Izin masuk lokasi</div>
+      <p><b>Masuk lewat portal Ujian Online.</b><br>Halaman ini tidak punya login sendiri. Buka portal, masuk dengan akun Anda, lalu tekan <b>Mulai ujian</b> pada SSW建設. Jika sudah dari portal tetapi muncul pesan ini, tiket sudah kedaluwarsa: ulangi dari portal.</p>
     </div>
     <div class="band"></div>
   </section>
@@ -199,36 +183,14 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 </main>
 <div id="zoom" class="hide" role="dialog" aria-label="Gambar diperbesar"><div class="zbar"><span>Ketuk gambar untuk memperbesar / memperkecil</span><button id="zx">Tutup</button></div><div class="zbox" id="zbox"><img id="zimg" alt=""></div></div>
 <div id="jedaov" class="hide" role="alertdialog"><div class="box"><h2>⏸ Ujian dijeda</h2><p>Sensei menghentikan waktu sementara. Waktu ujianmu tidak berkurang dan pelanggaran tidak dihitung. Tunggu sampai sensei melanjutkan; layar ini hilang sendiri.</p><p>Sisa waktu: <b id="jedasisa"></b></p></div></div>
-<div id="fsov" class="hide" role="alertdialog"><div class="box"><h2>Mode ujian: layar penuh</h2><p>Ujian dikerjakan dalam tampilan penuh. Tekan tombol di bawah untuk melanjutkan.</p><button class="btn yel" id="fsbtn" type="button">Masuk layar penuh</button></div></div>
 <div id="lock" class="hide" role="alertdialog" aria-live="assertive"><div class="box"><h2>立入禁止</h2><div class="jp">Layar dikunci</div><p id="lm"></p><p id="lst" style="font-weight:700"></p></div></div>
 <div id="pop" class="hide"><div class="box"><h3 id="pt"></h3><p id="pm"></p><div class="btns" id="pb"></div></div></div>
 
 <script>
-/* ===== Versi GitHub Pages: pengganti google.script.run (semua panggilan ke doPost Code.gs SSW建設) ===== */
-(function(){
-  var URL_API='https://script.google.com/macros/s/AKfycbw13PpacQXtazY3LdNXvQSnAMsWplnaxu6ecsFr0KlvWyiTUuPvAs75R8BP_pqO67c/exec';
-  function panggil(fn,args,ok,gagal){
-    var ac=window.AbortController?new AbortController():null,to=ac?setTimeout(function(){ac.abort()},60000):0;
-    fetch(URL_API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),signal:ac?ac.signal:undefined})
-    .then(function(r){return r.text()})
-    .then(function(t){clearTimeout(to);var d;try{d=JSON.parse(t)}catch(x){throw new Error('Server tidak membalas dengan benar (cek deploy Anyone / Versi baru).')}
-      if(d&&d.s===1){if(ok)ok(d.r)}else if(gagal)gagal(new Error((d&&d.e)||'Server error'))})
-    .catch(function(e){clearTimeout(to);if(gagal)gagal(e&&e.name==='AbortError'?new Error('Koneksi timeout: server terlalu lama membalas'):e)});
-  }
-  function rantai(ok,gagal){return new Proxy({},{get:function(_,n){
-    if(n==='withSuccessHandler')return function(f){return rantai(f,gagal)};
-    if(n==='withFailureHandler')return function(f){return rantai(ok,f)};
-    if(typeof n!=='string')return undefined;
-    return function(){panggil(n,Array.prototype.slice.call(arguments),ok,gagal)};
-  }})}
-  window.google={script:{run:rantai(null,null)}};
-})();
-</script>
-<script>
 var $=function(i){return document.getElementById(i)};
-var SESI={ok:false};   // diisi server (getSesi) dari tiket portal di URL (?t=): {ok,nama,tiket,...}
-var ADMIN=false;                          // sensei/admin: tanpa pelanggaran & kunci layar
-var BELAJAR0=false,BELAJAR=false,LATIHAN={},FRESH={};   // mode belajar: tanpa pelanggaran, kunci, alarm
+var SESI=<?!= sesi ?>;   // diisi server dari tiket portal: {ok,nama,tiket,...}
+var ADMIN=!!(SESI&&SESI.admin);                          // sensei/admin: tanpa pelanggaran & kunci layar
+var BELAJAR0=!!(SESI&&SESI.belajar),BELAJAR=BELAJAR0,LATIHAN={},FRESH={};   // mode belajar: tanpa pelanggaran, kunci, alarm
 var CFG={menit:60,maxv:3,vol:.8},SKEW=0,CFGOK=false,MULAI_NANTI=false;
 var S={nama:'',paket:'',soal:[],jaw:[],idx:0,sisa:0,tick:null,jalan:false},G={v:0,log:[],lock:false},EV=null,EVF='all';
 
@@ -250,7 +212,7 @@ function cfgSiap(){CFGOK=true;if(MULAI_NANTI){MULAI_NANTI=false;masuk()}}
 function masuk(){
   $('halo').textContent='Halo, '+S.nama;
   $('mtime').textContent='Waktu '+CFG.menit+' menit per paket. Urutan pilihan jawaban diacak.';
-  $('btnHasil').classList.toggle('hide',String(SESI.tiket).indexOf('tamu:')===0);tesUI();ke_paket();kirimTertunda();
+  tesUI();ke_paket();kirimTertunda();
 }
 function roomSelesai(){try{return !!SESI.rid&&localStorage.getItem('ssw1done|'+S.nama+'|'+SESI.rid)==='1'}catch(e){return false}}
 function ke_paket(){
@@ -277,7 +239,7 @@ $('paketlist').onclick=function(e){
   var h=e.target.closest('.gh');
   if(h){var on=h.getAttribute('aria-expanded')==='true';h.setAttribute('aria-expanded',on?'false':'true');h.nextElementSibling.classList.toggle('hide',on);return}
   var b=e.target.closest('.tile');if(!b)return;
-  if(b.dataset.k==='1'){popup('Paket terkunci','Paket ini ditutup sensei. Paket terbuka setelah kamu mengerjakannya dan sensei mengoreksinya.');return}
+  if(b.dataset.k==='1'){popup('Paket terkunci','Paket ini terkunci. Paket hanya terbuka lewat Room yang dibuka sensei. Setelah dikoreksi sensei dan nilainya keluar, paket bisa dibuka lagi sebagai latihan.');return}
   mulai(b.dataset.p)};
 
 // ===== Tes suara (bunyi alarm dibuat browser, tanpa file) =====
@@ -375,24 +337,16 @@ function dikeluarkan(){
 }
 
 // ===== KEAMANAN UJIAN: layar penuh, deteksi keluar halaman, kunci layar + alarm =====
-function goFS(){try{var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){var p=f.call(e);if(p&&p.catch)p.catch(function(){})}}catch(x){}}
-function fsOK(){return !!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&!/iPhone|iPod/.test(navigator.userAgent)}
-function fsAktif(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-function fsCek(){$('fsov').classList.toggle('hide',ADMIN||!(S.jalan&&fsOK()&&!fsAktif()))}
-document.addEventListener('fullscreenchange',function(){setTimeout(fsCek,150)});
-document.addEventListener('webkitfullscreenchange',function(){setTimeout(fsCek,150)});
-$('fsbtn').onclick=function(){goFS();setTimeout(fsCek,400)};
-function exitFS(){try{if(document.fullscreenElement&&document.exitFullscreen){var p=document.exitFullscreen();if(p&&p.catch)p.catch(function(){})}}catch(x){}}
 function wake(){try{if(navigator.wakeLock&&!G.wl)navigator.wakeLock.request('screen').then(function(l){G.wl=l;l.addEventListener('release',function(){G.wl=null})}).catch(function(){})}catch(e){}}
 function relWake(){try{if(G.wl)G.wl.release()}catch(e){}G.wl=null}
 function guardOn(){
   document.body.classList.add('exam');
   window.onbeforeunload=(BELAJAR||ADMIN)?null:function(e){e.preventDefault();e.returnValue='';return ''};
-  wake();goFS();setTimeout(fsCek,700);
+  wake();
 }
 function guardOff(){
   document.body.classList.remove('exam');window.onbeforeunload=null;
-  closeZoom();clearTimeout(G.t);clearTimeout(G.kp);G.kid='';diam();G.lock=false;$('lock').classList.add('hide');relWake();exitFS();$('fsov').classList.add('hide');$('jedaov').classList.add('hide');
+  closeZoom();clearTimeout(G.t);clearTimeout(G.kp);G.kid='';diam();G.lock=false;$('lock').classList.add('hide');relWake();$('jedaov').classList.add('hide');
 }
 function tampilLock(){
   $('lm').textContent='Anda meninggalkan halaman ujian (pelanggaran ke-'+G.v+(CFG.maxv>0?' dari '+CFG.maxv:'')+'). Dilarang membuka tab atau aplikasi lain selama ujian. Layar dikunci: lapor ke sensei, sensei akan membuka kembali akses Anda. Waktu ujian tetap berjalan.'
@@ -617,47 +571,8 @@ function renderEval(){
 $('skorbox').onclick=function(e){var c=e.target.closest('[data-f]');if(c){EVF=c.dataset.f;renderEval();return}if(e.target.id==='btnSKembali')ke_paket()};
 
 updFuriBtn();startKuro();muatFurigana();
-// ===== MULAI: akun SELALU dari tiket portal (?t=). Tidak ada login atau nama manual di halaman ini =====
-var VERSI_HALAMAN='2026-12-03a';
-// Alamat portal Ujian Online (opsional, contoh: 'https://prasuteja-lang.github.io/NAMA-REPO-PORTAL/').
-// Bila diisi: halaman yang dibuka tanpa tiket otomatis dialihkan ke portal, dan tombol "Buka portal" muncul.
-var PORTAL_URL='';
-(function(){
-  try{console.log('SSW建設 index.html versi '+VERSI_HALAMAN)}catch(e){}
-  [].forEach.call(document.querySelectorAll('.vv'),function(e){e.textContent=VERSI_HALAMAN});
-  view('v-muat');
-  var t='';
-  try{t=new URLSearchParams(location.search).get('t')||''}catch(e){}
-  if(t){try{sessionStorage.setItem('ssw1tiket',t)}catch(e){}}      // simpan: tab yang dimuat ulang tanpa ?t= tetap bisa lanjut
-  else{try{t=sessionStorage.getItem('ssw1tiket')||''}catch(e){}}
-  function tolak(m,ulang){
-    $('tolakm').textContent=m;
-    $('tolakulang').classList.toggle('hide',!ulang);
-    $('tolakportal').classList.toggle('hide',!PORTAL_URL);
-    view('v-tolak');
-  }
-  function cekTiket(n){
-    google.script.run
-      .withSuccessHandler(function(s){
-        if(s&&s.ok){SESI=s;ADMIN=!!s.admin;BELAJAR0=BELAJAR=!!s.belajar;S.nama=s.nama;if(CFGOK)masuk();else MULAI_NANTI=true;return}
-        try{sessionStorage.removeItem('ssw1tiket')}catch(e){}
-        tolak('Server menolak tiket'+(s&&s.alasan?': '+s.alasan:' (tidak valid atau sudah kedaluwarsa)')+'. Ulangi dari portal dengan menekan Mulai ujian.',false);
-      })
-      .withFailureHandler(function(e){
-        if(n<2&&jaringanMati(e)){setTimeout(function(){cekTiket(n+1)},1500);return}
-        tolak('Server SSW建設 belum bisa dihubungi ('+((e&&e.message)||e)+'). Periksa koneksi internet. Bila tetap gagal, minta sensei memeriksa deployment Apps Script (akses "Anyone", versi terbaru).',true);
-      })
-      .getSesi(t);
-  }
-  $('tolakulang').onclick=function(){view('v-muat');cekTiket(0)};
-  $('tolakportal').onclick=function(){location.href=PORTAL_URL};
-  if(!t){
-    tolak('Halaman ini dibuka tanpa tiket dari portal, jadi akun Anda tidak dikenali.'+(PORTAL_URL?' Mengalihkan ke portal…':''),false);
-    if(PORTAL_URL)setTimeout(function(){location.replace(PORTAL_URL)},2500);
-    return;
-  }
-  cekTiket(0);
-})();
+// ===== MULAI: nama dari tiket portal (login tunggal). Tanpa tiket valid -> akses ditolak =====
+if(SESI.ok){S.nama=SESI.nama;if(CFGOK)masuk();else MULAI_NANTI=true}else{view('v-tolak')}
 </script>
 </body>
 </html>
