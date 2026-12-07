@@ -135,6 +135,7 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
   <div id="timer" class="hide"></div>
 </header>
 <main>
+  <section id="v-muat" class="card view"><div class="msg" id="muatmsg">Memuat ujian…</div></section>
   <!-- Tanpa tiket dari portal: akses ditolak (login hanya di portal) -->
   <section id="v-tolak" class="card pass view hide">
     <div class="band"></div>
@@ -188,6 +189,7 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 
 <script>
 var $=function(i){return document.getElementById(i)};
+window.addEventListener('error',function(e){var m=$('muatmsg');if(m&&!$('v-muat').classList.contains('hide'))m.textContent='Terjadi kesalahan: '+(e.message||'tidak diketahui')+'. Tutup lalu buka ulang dari portal.'});
 var SESI=<?!= sesi ?>;   // diisi server dari tiket portal: {ok,nama,tiket,...}
 var ADMIN=!!(SESI&&SESI.admin);                          // sensei/admin: tanpa pelanggaran & kunci layar
 var BELAJAR0=!!(SESI&&SESI.belajar),BELAJAR=BELAJAR0,LATIHAN={},FRESH={};   // mode belajar: tanpa pelanggaran, kunci, alarm
@@ -208,7 +210,8 @@ function optHtml(o){return !o?'-':(o.i?'<img class="oimg" src="'+esc(o.i)+'" alt
 
 // ===== Konfigurasi + masuk =====
 google.script.run.withSuccessHandler(function(c){CFG=c;SKEW=(c.now||Date.now())-Date.now();cfgSiap()}).withFailureHandler(cfgSiap).getConfig();
-function cfgSiap(){CFGOK=true;if(MULAI_NANTI){MULAI_NANTI=false;masuk()}}
+function cfgSiap(){if(CFGOK)return;CFGOK=true;if(MULAI_NANTI){MULAI_NANTI=false;try{masuk()}catch(e){$('muatmsg').textContent='Gagal menampilkan daftar paket: '+(e&&e.message||e);view('v-muat')}}}
+setTimeout(function(){if(!CFGOK)cfgSiap()},7000);   // server lambat: lanjut dengan pengaturan bawaan
 function masuk(){
   $('halo').textContent='Halo, '+S.nama;
   $('mtime').textContent='Waktu '+CFG.menit+' menit per paket. Urutan pilihan jawaban diacak.';
