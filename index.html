@@ -126,6 +126,11 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 @media(max-width:560px){#furibtn{font-size:12px;padding:5px 8px}.qtext{font-size:18px}#timer{font-size:19px;padding:5px 10px}#timer::before{display:none}header h1{font-size:16px}header small{display:none}.tile b{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>
+window.__boot=0;
+window.addEventListener("error",function(e){var m=document.getElementById("muatmsg"),v=document.getElementById("v-muat");if(m&&v&&!v.classList.contains("hide"))m.textContent="Terjadi kesalahan: "+(e.message||"tidak diketahui")+(e.lineno?" (baris "+e.lineno+")":"")});
+setTimeout(function(){if(!window.__boot){var m=document.getElementById("muatmsg");if(m)m.textContent="Skrip ujian gagal dimulai. Tutup aplikasi lalu buka ulang dari portal. Jika tetap sama, kirim screenshot layar ini ke admin."}},9000);
+</script>
 </head>
 <body class="furi-on">
 <header>
@@ -189,7 +194,7 @@ ruby rt{font-size:.5em;color:#6A6E70;font-weight:400}
 
 <script>
 var $=function(i){return document.getElementById(i)};
-window.addEventListener('error',function(e){var m=$('muatmsg');if(m&&!$('v-muat').classList.contains('hide'))m.textContent='Terjadi kesalahan: '+(e.message||'tidak diketahui')+'. Tutup lalu buka ulang dari portal.'});
+window.__boot=1;
 var SESI=<?!= sesi ?>;   // diisi server dari tiket portal: {ok,nama,tiket,...}
 var ADMIN=!!(SESI&&SESI.admin);                          // sensei/admin: tanpa pelanggaran & kunci layar
 var BELAJAR0=!!(SESI&&SESI.belajar),BELAJAR=BELAJAR0,LATIHAN={},FRESH={};   // mode belajar: tanpa pelanggaran, kunci, alarm
@@ -210,11 +215,12 @@ function optHtml(o){return !o?'-':(o.i?'<img class="oimg" src="'+esc(o.i)+'" alt
 
 // ===== Konfigurasi + masuk =====
 google.script.run.withSuccessHandler(function(c){CFG=c;SKEW=(c.now||Date.now())-Date.now();cfgSiap()}).withFailureHandler(cfgSiap).getConfig();
-function cfgSiap(){if(CFGOK)return;CFGOK=true;if(MULAI_NANTI){MULAI_NANTI=false;try{masuk()}catch(e){$('muatmsg').textContent='Gagal menampilkan daftar paket: '+(e&&e.message||e);view('v-muat')}}}
+function cfgSiap(){if(CFGOK)return;CFGOK=true;if(S.nama)mtimeSet()}
+function mtimeSet(){$('mtime').textContent='Waktu '+CFG.menit+' menit per paket. Urutan pilihan jawaban diacak.'}
 setTimeout(function(){if(!CFGOK)cfgSiap()},7000);   // server lambat: lanjut dengan pengaturan bawaan
 function masuk(){
   $('halo').textContent='Halo, '+S.nama;
-  $('mtime').textContent='Waktu '+CFG.menit+' menit per paket. Urutan pilihan jawaban diacak.';
+  mtimeSet();
   tesUI();ke_paket();kirimTertunda();
 }
 function roomSelesai(){try{return !!SESI.rid&&localStorage.getItem('ssw1done|'+S.nama+'|'+SESI.rid)==='1'}catch(e){return false}}
@@ -236,7 +242,7 @@ function tampilPaket(l){
       +'<div class="gb hide" id="gb'+gi+'">'+g.it.map(function(x){var p=x.p,
         bg=Object.keys(p.bagian||{}).map(function(k){return k+' '+p.bagian[k]+'問'}).join('  /  ');
         return '<button class="tile'+(p.terkunci?' locked':'')+(p.latihan?' latih':'')+'" data-p="'+esc(p.paket)+'" data-k="'+(p.terkunci?1:0)+'"><b>'+esc(x.sub)+'</b><span>'+esc(bg||(p.jumlah+' soal'))+'</span></button>'}).join('')+'</div></div>'}).join('');
-  if(SESI.pk&&SESI.rid&&!ADMIN&&!roomSelesai()&&l.some(function(p){return p.paket===SESI.pk&&!p.terkunci}))mulai(SESI.pk);   // dibuka dari Room
+  if(SESI.pk&&SESI.rid&&!ADMIN&&!roomSelesai()&&l.some(function(p){return p.paket===SESI.pk&&!p.terkunci}))(function w(){if(CFGOK)mulai(SESI.pk);else setTimeout(w,300)})();   // tunggu jam server (SKEW) dulu   // dibuka dari Room
 }
 $('paketlist').onclick=function(e){
   var h=e.target.closest('.gh');
@@ -575,7 +581,7 @@ $('skorbox').onclick=function(e){var c=e.target.closest('[data-f]');if(c){EVF=c.
 
 updFuriBtn();startKuro();muatFurigana();
 // ===== MULAI: nama dari tiket portal (login tunggal). Tanpa tiket valid -> akses ditolak =====
-if(SESI.ok){S.nama=SESI.nama;if(CFGOK)masuk();else MULAI_NANTI=true}else{view('v-tolak')}
+if(SESI.ok){S.nama=SESI.nama;try{masuk()}catch(e){$('muatmsg').textContent='Gagal menampilkan daftar paket: '+(e&&e.message||e);view('v-muat')}}else{view('v-tolak')}
 </script>
 </body>
 </html>
